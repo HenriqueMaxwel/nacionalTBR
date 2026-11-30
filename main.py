@@ -59,7 +59,7 @@ robo = DriveBase(
 # KP applies a correction proportional to the current gyroscope error.
 # KI e KD estão em zero; portanto, os termos integral e derivativo não alteram a correção.
 # KI and KD are zero, so the integral and derivative terms do not affect the correction.
-KP = 2
+KP = 2.5
 KI = 0
 KD = 0
 
@@ -277,8 +277,8 @@ def andar_tras_centimetros(centimetros, velocidade_tras):
 
         # Aplica velocidades negativas para mover o robô para trás e corrigir o rumo.
         # Applies negative speeds to drive backward while correcting the heading.
-        motor_esquerdo.run(-velocidade_tras + correcao_tras)
-        motor_direito.run(-velocidade_tras - correcao_tras)
+        motor_esquerdo.run(-velocidade_tras - correcao_tras)
+        motor_direito.run(-velocidade_tras + correcao_tras)
 
         # Guarda o erro atual para o próximo cálculo derivativo.
         # Saves the current error for the next derivative calculation.
@@ -305,7 +305,6 @@ def subir_garra(rotacao=0, esperar=True):
     velocidade = motor_garra_desce_sobe.control.limits()[0] * 0.50
 
     motor_garra_desce_sobe.run_angle(velocidade, angulo, wait=esperar)
-    #motor_garra_desce_sobe.stop(Stop.BRAKE)
 
 
 def descer_garra(rotacao= 0, esperar=True):
@@ -324,7 +323,6 @@ def descer_garra(rotacao= 0, esperar=True):
     velocidade = motor_garra_desce_sobe.control.limits()[0] * 0.50
 
     motor_garra_desce_sobe.run_angle(velocidade, angulo, wait=esperar)
-    #motor_garra_desce_sobe.stop(Stop.BRAKE)
 
 
 # Exibe o tempo desde a criação do cronômetro, em milissegundos.
@@ -333,17 +331,19 @@ print("Inicialização concluída:", cronometro.time(), "ms")
 
 # Sequência principal executada quando o arquivo é iniciado.
 # Main sequence executed when this file starts.
-andar_frente_centimetros(11, 400)
-curva_direita(94)
-andar_tras_centimetros(44, 350)
-andar_tras_centimetros(6,100)
+andar_frente_centimetros(77, 270)
+wait(300)
+andar_tras_centimetros(32, 300)
+wait(100)
+curva_direita(84)
+'''wait(500)
+andar_tras_centimetros(7, 75)
 subir_garra(0.8)
+andar_frente_centimetros(10, 300)
+curva_direita(82)
+andar_tras_centimetros(60, 270)
 andar_frente_centimetros(42, 400)
-curva_direita(90)
-'''andar_frente_centimetros(44, 300)
-garra_lado_direito(1.5)
-andar_tras_centimetros(45, 400)
-curva_esquerda(83)'''
+curva_esquerda(81)'''
 descer_garra(0.8)
 
 

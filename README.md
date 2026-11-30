@@ -25,8 +25,7 @@ O programa usa **EV3 MicroPython com Pybricks** para controlar o deslocamento do
 | --- | --- |
 | Motor esquerdo de tração | B |
 | Motor direito de tração | C |
-| Motor da garra abre/fecha | A |
-| Motor da garra sobe/desce | D |
+| Motor da garra sobe/desce | A |
 | Giroscópio | S2 |
 
 O código também configura o diâmetro das rodas e a distância entre elas no objeto `DriveBase`. Confira esses valores e as portas antes de executar o programa.
@@ -37,8 +36,8 @@ O código também configura o diâmetro das rodas e a distância entre elas no o
 - `andar_tras_centimetros(centimetros)` — desloca o robô para trás pela distância indicada.
 - `curva_esquerda(graus)` — realiza uma curva para a esquerda usando o giroscópio.
 - `curva_direita(graus)` — realiza uma curva para a direita usando o giroscópio.
-- `abrir_garra(rotacoes=2.5)` — abre a garra pelo número de rotações informado.
-- `fechar_garra(rotacoes=2.5)` — fecha a garra pelo número de rotações informado.
+- `subir_garra(rotacoes=0)` —sobe a garra pelo número de rotações informado.
+- `descer_garra(rotacoes=0)` — desce a garra pelo número de rotações informado.
 
 ### Exemplo de sequência
 
@@ -47,7 +46,7 @@ Adicione os comandos que deseja executar ao final do arquivo Python. Por exemplo
 ```python
 andar_tras_centimetros(100)
 curva_direita(90)
-abrir_garra()
+subir_garra(1.5)
 ```
 
 Esse exemplo faz o robô andar para trás 100 cm, virar à direita 90° e abrir a garra. Altere a sequência conforme a estratégia da equipe.
@@ -89,8 +88,7 @@ The program uses **EV3 MicroPython with Pybricks** to control the robot's moveme
 | --- | --- |
 | Left drive motor | B |
 | Right drive motor | C |
-| Gripper motor open/closed | A |
-| Gripper motor up/down | D |
+| Gripper motor up/down | A |
 | Gyroscope | S2 |
 
 The code also configures the wheel diameter and the distance between the wheels in the `DriveBase` object. Check these values and the port connections before running the program.
@@ -101,8 +99,8 @@ The code also configures the wheel diameter and the distance between the wheels 
 - `andar_tras_centimetros(centimetros)` — drives the robot backward by the specified distance.
 - `curva_esquerda(graus)` — turns the robot left using the gyroscope.
 - `curva_direita(graus)` — turns the robot right using the gyroscope.
-- `abrir_garra(rotacoes=2.5)` — opens the gripper by the specified number of rotations.
-- `fechar_garra(rotacoes=2.5)` — closes the gripper by the specified number of rotations.
+- `subir_garra(rotacoes=0)` — raise the gripper by the specified number of rotations.
+- `descer_garra(rotacoes=0)` — lower the gripper by the specified number of rotations.
 
 ### Example sequence
 
@@ -111,7 +109,7 @@ Add the commands you want to run at the end of the Python file. For example:
 ```python
 andar_tras_centimetros(100)
 curva_direita(90)
-abrir_garra()
+subir_garra()
 ```
 
 This example drives backward 100 cm, turns right 90°, and opens the gripper. Change the sequence to match the team's strategy.
