@@ -59,7 +59,7 @@ robo = DriveBase(
 # KP applies a correction proportional to the current gyroscope error.
 # KI e KD estão em zero; portanto, os termos integral e derivativo não alteram a correção.
 # KI and KD are zero, so the integral and derivative terms do not affect the correction.
-KP = 2.5
+KP = 3
 KI = 0
 KD = 0
 
@@ -307,7 +307,7 @@ def subir_garra(rotacao=0, esperar=True):
     motor_garra_desce_sobe.run_angle(velocidade, angulo, wait=esperar)
 
 
-def descer_garra(rotacao= 0, esperar=True):
+def descer_garra(rotacao= 0, esperar=False):
     motor_garra_desce_sobe = Motor(Port.D)
     """
     Desce a garra usando o motor D.
@@ -331,27 +331,54 @@ print("Inicialização concluída:", cronometro.time(), "ms")
 
 # Sequência principal executada quando o arquivo é iniciado.
 # Main sequence executed when this file starts.
-andar_frente_centimetros(77, 270)
+'''andar_frente_centimetros(77, 270)
 wait(300)
 andar_tras_centimetros(32, 300)
 wait(100)
 curva_direita(84)
-'''wait(500)
+wait(500)
 andar_tras_centimetros(7, 75)
 subir_garra(0.8)
 andar_frente_centimetros(10, 300)
 curva_direita(82)
 andar_tras_centimetros(60, 270)
 andar_frente_centimetros(42, 400)
-curva_esquerda(81)'''
-descer_garra(0.8)
+curva_esquerda(81)
+descer_garra(0.8)'''
 
 
 # Sequência da segunda parte da missão ROBO-2
 #Sequence of the second part of the ROBO-2 mission
-'''andar_tras_centimetros(230, 700)
-curva_direita(79)
-wait(100)
+'''andar_tras_centimetros(119, 400)
+andar_frente_centimetros(119, 700)
+wait(10000)'''
+
+andar_frente_centimetros(220, 550)
+curva_direita(10)
+andar_frente_centimetros(28, 550)
+curva_esquerda(80)
+subir_garra(1)
+andar_frente_centimetros(14, 200)
+andar_tras_centimetros(9, 400)
+curva_esquerda(25)
+descer_garra(1)
+andar_frente_centimetros(53, 300)
+andar_tras_centimetros(5, 300)
+subir_garra(1)
+curva_esquerda(90)
+andar_tras_centimetros(45, 300)
+curva_direita(90)
+andar_tras_centimetros(15, 700)
+for _ in range(5):
+    velocidade_b = motor_esquerdo.control.limits()[0] * 0.15
+    motor_esquerdo.run_angle(velocidade_b, -120)
+    
+    velocidade_c = motor_direito.control.limits()[0] * 0.15
+    motor_direito.run_angle(velocidade_c, -120)
+
+
+
+'''
 andar_tras_centimetros(23, 700)
 curva_esquerda(67)
 wait(100)
