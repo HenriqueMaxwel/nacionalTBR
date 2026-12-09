@@ -24,21 +24,29 @@ motor_esquerdo = Motor(Port.B)
 motor_direito = Motor(Port.C)
 giroscopio = GyroSensor(Port.S1)
 
-# Os motores da garra são opcionais. Começam como None e só são criados
-# se o EV3 detectar um motor conectado à porta correspondente.
-# The gripper motors are optional. They start as None and are created
-# only if the EV3 detects a motor connected to the corresponding port.
+# Inicializa as referências dos motores da garra como None; os objetos Motor
+# são criados nos blocos try e também dentro das funções da garra.
+# Initializes the gripper motor references as None; Motor objects are created
+# in the try blocks and also inside the gripper functions.
 motor_garra_desce_sobe = None
+motor_garra_abre_fecha = None
 
 try:
     motor_garra_desce_sobe = Motor(Port.D)
     motor_garra_desce_sobe is not None
     print("Motor D conectado")
 except OSError:
-    # O programa pode continuar sem o motor A; as funções da garra verificarão isso.
-    # The program can continue without motor A; the gripper functions check for this.
+    # A inicialização do motor D falhou; o programa continua e exibe o aviso.
+    # Motor D initialization failed; the program continues and displays a warning.
     print("Motor D não conectado")
-
+try:
+    motor_garra_abre_fecha = Motor(Port.A)
+    motor_garra_abre_fecha is not None
+    print("Motor A conectado")
+except OSError:
+    # A inicialização do motor A falhou; o programa continua e exibe o aviso.
+    # Motor A initialization failed; the program continues and displays a warning.
+    print("Motor A não conectado")
 
 # Define a geometria do robô em milímetros: diâmetro da roda e distância entre rodas.
 # Define the robot geometry in millimeters: wheel diameter and axle track.
@@ -53,39 +61,39 @@ robo = DriveBase(
     axle_track=314,
 )
 
-# Ganhos do controlador PID usado para corrigir a direção durante o deslocamento.
-# PID controller gains used to correct the heading while driving.
-# KP aplica correção proporcional ao erro atual do giroscópio.
-# KP applies a correction proportional to the current gyroscope error.
-# KI e KD estão em zero; portanto, os termos integral e derivativo não alteram a correção.
-# KI and KD are zero, so the integral and derivative terms do not affect the correction.
-KP = 3
+# Ganhos usados nas correções de direção das rotinas de deslocamento.
+# Gains used for heading corrections in the driving routines.
+# KP multiplica o erro atual do giroscópio; KI e KD estão zerados,
+# então os termos integral e derivativo não contribuem para a correção final.
+# KP multiplies the current gyroscope error; KI and KD are zero,
+# so the integral and derivative terms do not contribute to the final correction.
+KP = 4
 KI = 0
 KD = 0
 
-velocidade_min_curva = 2000  # Velocidade mínima em curvas, em graus por segundo.
-KP_CURVA = 2  # Ganho proporcional usado para reduzir a velocidade em curvas.
+velocidade_min_curva = 2000  # Variável definida, mas não utilizada no código atual.
+KP_ROBO2 = 8  # Ganho proporcional usado nas correções de direção das funções Robo-2.
 
 def limitar(valor, minimo, maximo):
     """
-    Limita um valor ao intervalo informado.
-    Clamp a value to the specified range.
+    Retorna valor limitado entre minimo e maximo.
+    Returns valor clamped between minimo and maximo.
 
-    Observação: esta função está definida, mas não é chamada no código atual.
-    Note: this function is defined but is not called in the current code.
+    Esta função está definida, mas não é chamada no programa atual.
+    This function is defined but is not called in the current program.
     """
     return max(minimo, min(maximo, valor))
 
 
 def curva_esquerda(graus_c):
     """
-    Gira o robô para a direita até o giroscópio atingir o ângulo solicitado.
-    Turns the robot right until the gyroscope reaches the requested angle.
-    
-    O sinal das velocidades dos motores faz o motor esquerdo girar para frente
-    e o direito para trás, girando o robô para a direita.
-    The motor speed signs make the left motor run forward and the right motor
-    run backward, turning the robot right.
+    Aciona os motores B e C em sentidos opostos até a leitura atingir o alvo.
+    Drives motors B and C in opposite directions until the reading reaches the target.
+
+    O sentido físico da curva depende da montagem dos motores e deve ser
+    confirmado no robô; o nome da função é curva_esquerda.
+    The physical turn direction depends on the motor setup and should be
+    confirmed on the robot; this function is named curva_esquerda.
     """
     # Zera a leitura do giroscópio para medir a curva a partir da posição atual.
     # Resets the gyroscope reading to measure the turn from the current position.
@@ -98,18 +106,16 @@ def curva_esquerda(graus_c):
         # Stores the current gyroscope reading.
         angulo_C = giroscopio.angle()
     
-        # Calcula a velocidade a partir da diferença entre o ângulo solicitado
-        # e a leitura atual do giroscópio, preservando o sinal do ângulo.
-        # Calculates speed from the requested angle minus the current gyroscope
-        # reading, preserving the angle's sign.
+        # Calcula uma velocidade proporcional à diferença entre o alvo e o ângulo atual.
+        # Calculates a speed proportional to the difference between target and current angle.
         velocidade_C = (graus_c - angulo_C) * 3
+        # Se angulo_C - graus_c for menor que 10, substitui a velocidade por 100.
+        # If angulo_C - graus_c is less than 10, replaces the speed with 100.
         if angulo_C - graus_c < 10:
             velocidade_C = 100
-    
-        # Comanda os motores em sentidos opostos.
-        # A velocidade calculada é multiplicada por 2.5 antes de ser aplicada.
-        # Commands the motors in opposite directions.
-        # The calculated speed is multiplied by 2.5 before being applied.
+
+        # Envia comandos opostos aos motores B e C, em graus por segundo.
+        # Sends opposite commands to motors B and C, in degrees per second.
         motor_esquerdo.run(-velocidade_C)
         motor_direito.run(velocidade_C)
     
@@ -144,8 +150,8 @@ def curva_direita(graus):
         # Stores the current gyroscope reading.
         angulo = giroscopio.angle()
 
-        # Este comando é executado quando o robô ainda está a menos de 10° do zero.
-        # These commands run while the robot is still within 10° of the starting angle.
+        # Este bloco entre aspas triplas é texto e não executa comandos Python.
+        # This triple-quoted block is text and does not execute Python commands.
         '''if abs(angulo) < 10:
             motor_esquerdo.run(2000)
             motor_direito.run(-2000)
@@ -153,19 +159,19 @@ def curva_direita(graus):
             motor_esquerdo.run(2000)
             motor_direito.run(-2000)'''
 
-        # Calcula a velocidade a partir da diferença entre o ângulo solicitado
-        # e a leitura atual do giroscópio, preservando o sinal do ângulo.
-        # Calculates speed from the requested angle minus the current gyroscope
-        # reading, preserving the angle's sign.
+        # Calcula uma velocidade proporcional à diferença entre o alvo e o ângulo atual.
+        # Calculates a speed proportional to the difference between target and current angle.
+        # A linha comentada abaixo não é executada.
+        # The commented line below is not executed.
         #if angulo - graus < 10:
         velocidade_B = (graus - angulo) * 3
+        # Se angulo - graus for menor que 10, substitui a velocidade por 100.
+        # If angulo - graus is less than 10, replaces the speed with 100.
         if angulo - graus < 10:
             velocidade_B = 100
 
-        # Comanda os motores em sentidos opostos.
-        # A velocidade calculada é multiplicada por 2.5 antes de ser aplicada.
-        # Commands the motors in opposite directions.
-        # The calculated speed is multiplied by 2.5 before being applied.
+        # Envia comandos opostos aos motores B e C, em graus por segundo.
+        # Sends opposite commands to motors B and C, in degrees per second.
         motor_esquerdo.run(velocidade_B)
         motor_direito.run(-velocidade_B)
 
@@ -196,13 +202,13 @@ def andar_frente_centimetros(centimetros, velocidade_frente):
     # The formula uses an 8.8 cm wheel diameter and an approximate value of pi (3.14).
     alvo = centimetros * 360 / 8.8 / 3.14
 
-    # Inicializa os valores acumulado e anterior usados pelo cálculo PID.
-    # Initializes the accumulated and previous values used by the PID calculation.
+    # Inicializa o acumulador integral e o erro da iteração anterior.
+    # Initializes the integral accumulator and the previous iteration's error.
     integral = 0
     last_error = 0
 
-    # Usa o encoder do motor esquerdo para decidir quando a distância foi percorrida.
-    # Uses the left motor encoder to determine when the target distance has been reached.
+    # Usa o encoder do motor direito para decidir quando a distância foi percorrida.
+    # Uses the right motor encoder to determine when the target distance has been reached.
     while abs(motor_esquerdo.angle()) < abs(alvo):
         # Mede o desvio do robô em relação ao ângulo zero.
         # Measures the robot's heading deviation from zero degrees.
@@ -219,12 +225,12 @@ def andar_frente_centimetros(centimetros, velocidade_frente):
 
         # Ajusta a velocidade de cada motor para corrigir o rumo.
         # Adjusts each motor speed to correct the heading.
-        # 700 é a velocidade-base em graus por segundo; a correção é somada a um lado
-        # e subtraída do outro.
-        # 700 is the base speed in degrees per second; the correction is added to one
-        # side and subtracted from the other.
-        motor_esquerdo.run(velocidade_frente - correcao)
-        motor_direito.run(velocidade_frente + correcao)
+        # velocidade_frente é fornecida quando a função é chamada; a correção é
+        # aplicada com sinais opostos aos motores.
+        # velocidade_frente is supplied when the function is called; correction is
+        # applied with opposite signs to the motors.
+        motor_esquerdo.run(velocidade_frente + correcao)
+        motor_direito.run(velocidade_frente - correcao)
 
         # Guarda o erro atual para o próximo cálculo derivativo.
         # Saves the current error for the next derivative calculation.
@@ -252,8 +258,8 @@ def andar_tras_centimetros(centimetros, velocidade_tras):
     # Converts the distance in centimeters to motor rotation degrees.
     alvo = (centimetros * 360) / (8.8 * 3.14)
 
-    # Inicializa os valores acumulado e anterior usados pelo cálculo PID.
-    # Initializes the accumulated and previous values used by the PID calculation.
+    # Inicializa a referência angular, o acumulador integral e o erro anterior.
+    # Initializes the heading reference, integral accumulator, and previous error.
     target = 0
     integral = 0
     last_error = 0
@@ -265,20 +271,20 @@ def andar_tras_centimetros(centimetros, velocidade_tras):
         # Measures the robot's heading deviation from zero degrees.
         erro = giroscopio.angle() - target
 
-        # Atualiza os termos integral e derivativo.
-        # Updates the integral and derivative terms.
+        # Acumula o erro; target permanece em zero porque a linha que o alteraria está comentada.
+        # Accumulates the error; target stays at zero because the line that would change it is commented out.
         integral += erro
         #target = integral + erro
         derivativo = erro - last_error
 
-        # Calcula a correção PID; atualmente apenas o termo proporcional está ativo.
-        # Calculates the PID correction; only the proportional term is active right now.
+        # Calcula a correção usando P, I e D; como KI e KD valem zero, somente P afeta o resultado.
+        # Calculates correction using P, I, and D; since KI and KD are zero, only P affects the result.
         correcao_tras = erro * KP + integral * KI + derivativo * KD
 
-        # Aplica velocidades negativas para mover o robô para trás e corrigir o rumo.
-        # Applies negative speeds to drive backward while correcting the heading.
-        motor_esquerdo.run(-velocidade_tras - correcao_tras)
-        motor_direito.run(-velocidade_tras + correcao_tras)
+        # Comanda velocidades negativas para recuar e aplica a correção com sinais opostos.
+        # Commands negative speeds to reverse and applies correction with opposite signs.
+        motor_esquerdo.run(-velocidade_tras + correcao_tras)
+        motor_direito.run(-velocidade_tras - correcao_tras)
 
         # Guarda o erro atual para o próximo cálculo derivativo.
         # Saves the current error for the next derivative calculation.
@@ -291,14 +297,14 @@ def andar_tras_centimetros(centimetros, velocidade_tras):
     motor_direito.stop(Stop.BRAKE)
 
 
-def subir_garra(rotacao=0, esperar=True):
+def descer_garra(rotacao=0, esperar=True):
+    """
+    Move a garra para baixo usando o motor D pelo número de rotações indicado.
+    Moves the gripper downward using motor D for the specified number of rotations.
+    """
     motor_garra_desce_sobe = Motor(Port.D)
-    """
-    Sobe a garra usando o motor D.
-    Raises the gripper using motor D.
-    """
     if motor_garra_desce_sobe is None:
-        print("Motor da garra subir/descer não está conectado. Não é possível subir a garra.")
+        print("Motor da garra subir/descer não está conectado. Não é possível descer a garra.")
         return
 
     angulo = -rotacao * 360
@@ -307,88 +313,261 @@ def subir_garra(rotacao=0, esperar=True):
     motor_garra_desce_sobe.run_angle(velocidade, angulo, wait=esperar)
 
 
-def descer_garra(rotacao= 0, esperar=False):
+def subir_garra(rotacao= 0, esperar=True):
+    """
+    Move a garra para cima usando o motor D pelo número de rotações indicado.
+    Moves the gripper upward using motor D for the specified number of rotations.
+    """
     motor_garra_desce_sobe = Motor(Port.D)
-    """
-    Desce a garra usando o motor D.
-    Lowers the gripper using motor D.
-    """
     if motor_garra_desce_sobe is None:
-        print("Motor da garra subir/descer não está conectado. Não é possível descer a garra.")
+        print("Motor da garra subir/descer não está conectado. Não é possível subir a garra.")
         return
 
-    # O sinal negativo inverte o sentido do motor.
-    # The negative sign reverses the motor direction.
+    # Converte as rotações em graus; o sinal define o sentido conforme a montagem.
+    # Converts rotations to degrees; the sign determines direction based on the setup.
     angulo = rotacao * 360
     velocidade = motor_garra_desce_sobe.control.limits()[0] * 0.50
 
     motor_garra_desce_sobe.run_angle(velocidade, angulo, wait=esperar)
 
+def abrir_garra(rotacao=0, esperar=True):
+    """
+    Abre a garra usando o motor A pelo número de rotações indicado.
+    Opens the gripper using motor A for the specified number of rotations.
+    """
+    motor_garra_abre_fecha = Motor(Port.A)
+    if motor_garra_abre_fecha is None:
+        print("Motor da garra abrir/fechar não está conectado. Não é possível abrir a garra.")
+        return
 
-# Exibe o tempo desde a criação do cronômetro, em milissegundos.
-# Displays the time elapsed since the stopwatch was created, in milliseconds.
-print("Inicialização concluída:", cronometro.time(), "ms")
+    angulo = rotacao * 360
+    velocidade = motor_garra_abre_fecha.control.limits()[0] * 0.50
 
-# Sequência principal executada quando o arquivo é iniciado.
-# Main sequence executed when this file starts.
-'''andar_frente_centimetros(77, 270)
-wait(300)
-andar_tras_centimetros(32, 300)
-wait(100)
-curva_direita(84)
-wait(500)
-andar_tras_centimetros(7, 75)
+    motor_garra_abre_fecha.run_angle(velocidade, angulo, wait=esperar)
+
+def fechar_garra(rotacao=0, esperar=True):
+    """
+    Fecha a garra usando o motor A pelo número de rotações indicado.
+    Closes the gripper using motor A for the specified number of rotations.
+    """
+    motor_garra_abre_fecha = Motor(Port.A)
+    if motor_garra_abre_fecha is None:
+        print("Motor da garra abrir/fechar não está conectado. Não é possível fechar a garra.")
+        return
+
+    # Converte rotações em graus e usa sinal negativo para inverter o sentido.
+    # Converts rotations to degrees and uses a negative sign to reverse direction.
+    angulo = -rotacao * 360
+    velocidade = motor_garra_abre_fecha.control.limits()[0] * 0.50
+
+    motor_garra_abre_fecha.run_angle(velocidade, angulo, wait=esperar)
+
+def andar_frente_robo2(centimetros, velocidade_frente):
+    """
+    Move o robô para frente pela distância informada em centímetros.
+    Drive the robot forward by the specified distance in centimeters.
+    """
+    # Zera os encoders dos motores e o ângulo do giroscópio antes do movimento.
+    # Resets the motor encoders and gyroscope angle before moving.
+    motor_esquerdo.reset_angle(0)
+    motor_direito.reset_angle(0)
+    giroscopio.reset_angle(0)
+
+    # Converte a distância em centímetros para graus de rotação do motor.
+    # Converts the distance in centimeters to motor rotation degrees.
+    # A fórmula usa o diâmetro de roda de 8,8 cm e pi aproximado como 3.14.
+    # The formula uses an 8.8 cm wheel diameter and an approximate value of pi (3.14).
+    alvo = centimetros * 360 / 8.8 / 3.14
+
+    # Inicializa o acumulador integral e o erro anterior usados na correção.
+    # Initializes the integral accumulator and previous error used for correction.
+    integral = 0
+    last_error = 0
+
+    # Usa o encoder do motor esquerdo para decidir quando a distância foi percorrida.
+    # Uses the left motor encoder to determine when the target distance has been reached.
+    while abs(motor_esquerdo.angle()) < abs(alvo):
+        # Mede o desvio do robô em relação ao ângulo zero.
+        # Measures the robot's heading deviation from zero degrees.
+        erro = giroscopio.angle() - 0
+
+        # Atualiza os termos integral e derivativo.
+        # Updates the integral and derivative terms.
+        integral += erro
+        derivativo = erro - last_error
+
+        # Combina os termos PID; com KI e KD iguais a zero, só KP contribui atualmente.
+        # Combines the PID terms; with KI and KD set to zero, only KP currently contributes.
+        correcao = erro * KP_ROBO2 + integral * KI + derivativo * KD
+
+        # Ajusta a velocidade de cada motor para corrigir o rumo.
+        # Adjusts each motor speed to correct the heading.
+        # velocidade_frente é fornecida ao chamar a função; a correção é aplicada
+        # com sinais opostos nos motores B e C.
+        # velocidade_frente is supplied when calling the function; correction is
+        # applied with opposite signs to motors B and C.
+        motor_esquerdo.run(velocidade_frente - correcao)
+        motor_direito.run(velocidade_frente + correcao)
+
+        # Guarda o erro atual para o próximo cálculo derivativo.
+        # Saves the current error for the next derivative calculation.
+        last_error = erro
+        wait(10)
+
+    # Freia os motores ao atingir a distância.
+    # Brakes the motors when the distance is reached.
+    motor_esquerdo.stop(Stop.BRAKE)
+    motor_direito.stop(Stop.BRAKE)
+
+
+def andar_tras_robo2(centimetros, velocidade_tras):
+    """
+    Move o robô para trás pela distância informada em centímetros.
+    Drive the robot backward by the specified distance in centimeters.
+    """
+    # Zera os encoders dos motores e o ângulo do giroscópio antes do movimento.
+    # Resets the motor encoders and gyroscope angle before moving.
+    motor_esquerdo.reset_angle(0)
+    motor_direito.reset_angle(0)
+    giroscopio.reset_angle(0)
+
+    # Converte a distância em centímetros para graus de rotação do motor.
+    # Converts the distance in centimeters to motor rotation degrees.
+    # A fórmula usa o diâmetro de roda de 8,8 cm e pi aproximado como 3.14.
+    # The formula uses an 8.8 cm wheel diameter and an approximate value of pi (3.14).
+    alvo = centimetros * 360 / 8.8 / 3.14
+
+    # Inicializa o acumulador integral e o erro anterior usados na correção.
+    # Initializes the integral accumulator and previous error used for correction.
+    integral = 0
+    last_error = 0
+
+    # Usa o encoder do motor esquerdo para decidir quando a distância foi percorrida.
+    # Uses the left motor encoder to determine when the target distance has been reached.
+    while abs(motor_esquerdo.angle()) < abs(alvo):
+        # Mede o desvio do robô em relação ao ângulo zero.
+        # Measures the robot's heading deviation from zero degrees.
+        erro = giroscopio.angle() - 0
+
+        # Atualiza os termos integral e derivativo.
+        # Updates the integral and derivative terms.
+        integral += erro
+        derivativo = erro - last_error
+
+        # Combina os termos PID; com KI e KD iguais a zero, só KP contribui atualmente.
+        # Combines the PID terms; with KI and KD set to zero, only KP currently contributes.
+        correcao = erro * KP_ROBO2 + integral * KI + derivativo * KD
+
+        # Ajusta a velocidade de cada motor para corrigir o rumo.
+        # Adjusts each motor speed to correct the heading.
+        # velocidade_frente é fornecida ao chamar a função; a correção é aplicada
+        # com sinais opostos nos motores B e C.
+        # velocidade_frente is supplied when calling the function; correction is
+        # applied with opposite signs to motors B and C.
+        motor_esquerdo.run(-velocidade_tras - correcao)
+        motor_direito.run(-velocidade_tras + correcao)
+
+        # Guarda o erro atual para o próximo cálculo derivativo.
+        # Saves the current error for the next derivative calculation.
+        last_error = erro
+        wait(10)
+
+    # Freia os motores ao atingir a distância.
+    # Brakes the motors when the distance is reached.
+    motor_esquerdo.stop(Stop.BRAKE)
+    motor_direito.stop(Stop.BRAKE)
+
+
+# Exibe o tempo decorrido desde a criação do cronômetro; StopWatch.time() retorna milissegundos.
+# Displays elapsed time since the stopwatch was created; StopWatch.time() returns milliseconds.
+print("Inicialização concluída:", cronometro.time(), "seg")
+
+# A sequência ativa começa abaixo, quando o arquivo é iniciado.
+# The active sequence starts below when this file starts.
+
+# As missões seguintes estão dentro de aspas triplas e, portanto, não são executadas.
+# The following missions are inside triple quotes and therefore are not executed.
+# Missão carro (trecho desativado)
+# Car mission (inactive block)
+andar_frente_centimetros(73, 350)
+andar_tras_centimetros(64,500)
+wait(5000)
+
+# Missão abaixar rampa
+# Lower ramp mission
+andar_tras_centimetros(149, 500)
+curva_direita(87)
+andar_tras_centimetros(16, 300)
+fechar_garra(1.2)
+descer_garra(1.3)
+andar_frente_centimetros(15, 200)
+abrir_garra(1.2)
+subir_garra(0.5)
+andar_frente_centimetros(19, 200)
 subir_garra(0.8)
-andar_frente_centimetros(10, 300)
-curva_direita(82)
-andar_tras_centimetros(60, 270)
-andar_frente_centimetros(42, 400)
-curva_esquerda(81)
-descer_garra(0.8)'''
+andar_tras_centimetros(12, 200)
+curva_esquerda(12)
+andar_frente_centimetros(20, 350)
+wait(5000)
 
-
-# Sequência da segunda parte da missão ROBO-2
-#Sequence of the second part of the ROBO-2 mission
-'''andar_tras_centimetros(119, 400)
-andar_frente_centimetros(119, 700)
-wait(10000)'''
-
-andar_frente_centimetros(220, 550)
-curva_direita(10)
-andar_frente_centimetros(28, 550)
+# Missão ajuste geométrico
+# Geometric adjustment mission 
+  # Quadrado
+andar_tras_centimetros(8, 250)
+descer_garra(2.3)
+fechar_garra(1.2)
+subir_garra(2)
+andar_tras_centimetros(17, 250)
+descer_garra(2.1)
+abrir_garra(1.5)
+curva_esquerda(15)
+subir_garra(2.6)
+wait(100)
+curva_direita(17)
+  # Hexágono
+andar_frente_centimetros(15, 300)
 curva_esquerda(80)
-subir_garra(1)
-andar_frente_centimetros(14, 200)
-andar_tras_centimetros(9, 400)
-curva_esquerda(25)
-descer_garra(1)
-andar_frente_centimetros(53, 300)
-andar_tras_centimetros(5, 300)
-subir_garra(1)
+descer_garra(2.7)
+fechar_garra(1.8)
+subir_garra(2.7)
+curva_direita(69)
+wait(100)
+andar_tras_centimetros(24, 300)
+descer_garra(2.5)
+abrir_garra(1.8)
+curva_direita(12)
+subir_garra(2.5)
+wait(100)
+curva_esquerda(12)
+  # Triângulo
+andar_frente_centimetros(25, 300)
+curva_esquerda(45)
+andar_tras_centimetros(3, 200)
+descer_garra(2.5)
+fechar_garra(2.3)
+subir_garra(2.5)
+andar_frente_centimetros(5, 200)
+curva_direita(35)
+andar_tras_centimetros(25, 300)
+descer_garra(2.5)
+abrir_garra(2.3)
+subir_garra(2.5)
+wait(15000)
+
+# Missão de subir a rampa.
+# Ramp climbing mission.
+andar_tras_robo2(230, 700)
 curva_esquerda(90)
-andar_tras_centimetros(45, 300)
-curva_direita(90)
-andar_tras_centimetros(15, 700)
+wait(100)
+andar_tras_robo2(27, 500)
+curva_direita(83)
+wait(100)
+andar_tras_robo2(43,450)
+curva_direita(96)
+wait(100)
+andar_tras_robo2(15, 700)
 for _ in range(5):
-    velocidade_b = motor_esquerdo.control.limits()[0] * 0.15
+    velocidade_b = motor_esquerdo.control.limits()[0] * 0.20
     motor_esquerdo.run_angle(velocidade_b, -120)
-    
-    velocidade_c = motor_direito.control.limits()[0] * 0.15
-    motor_direito.run_angle(velocidade_c, -120)
-
-
-
-'''
-andar_tras_centimetros(23, 700)
-curva_esquerda(67)
-wait(100)
-andar_tras_centimetros(35, 700)
-curva_esquerda(80)
-wait(100)
-andar_tras_centimetros(12, 500)
-for _ in range(5):
     velocidade_c = motor_direito.control.limits()[0] * 0.20
     motor_direito.run_angle(velocidade_c, -120)
-    
-    velocidade_b = motor_esquerdo.control.limits()[0] * 0.20
-    motor_esquerdo.run_angle(velocidade_b, -120)'''
