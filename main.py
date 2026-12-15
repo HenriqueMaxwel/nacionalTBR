@@ -9,7 +9,7 @@ from pybricks.ev3devices import Motor, GyroSensor
 from pybricks.parameters import Port, Stop
 from pybricks.tools import wait, StopWatch
 from pybricks.robotics import DriveBase
-
+from pybricks.parameters import Port, Stop, Button
 # Cria um cronômetro; o tempo é exibido em milissegundos.
 # Creates a stopwatch; elapsed time is displayed in milliseconds.
 cronometro = StopWatch()
@@ -485,89 +485,115 @@ print("Inicialização concluída:", cronometro.time(), "seg")
 # A sequência ativa começa abaixo, quando o arquivo é iniciado.
 # The active sequence starts below when this file starts.
 
-# As missões seguintes estão dentro de aspas triplas e, portanto, não são executadas.
-# The following missions are inside triple quotes and therefore are not executed.
-# Missão carro (trecho desativado)
-# Car mission (inactive block)
-andar_frente_centimetros(73, 350)
-andar_tras_centimetros(64,500)
-wait(5000)
+# Missão carro
+# Car mission 
+def missao_carro():
+    andar_frente_centimetros(73, 350)
+    andar_tras_centimetros(64,500)
+    wait(5000)
 
 # Missão abaixar rampa
 # Lower ramp mission
-andar_tras_centimetros(149, 500)
-curva_direita(87)
-andar_tras_centimetros(16, 300)
-fechar_garra(1.2)
-descer_garra(1.3)
-andar_frente_centimetros(15, 200)
-abrir_garra(1.2)
-subir_garra(0.5)
-andar_frente_centimetros(19, 200)
-subir_garra(0.8)
-andar_tras_centimetros(12, 200)
-curva_esquerda(12)
-andar_frente_centimetros(20, 350)
-wait(5000)
+def missao_abaixar_rampa():
+    andar_tras_centimetros(66, 400)
+    curva_esquerda(2)
+    andar_tras_centimetros(84, 400)
+    curva_direita(83)
+    andar_tras_centimetros(18, 300)
+    fechar_garra(1.2)
+    descer_garra(1.5)
+    andar_frente_centimetros(17, 200)
+    abrir_garra(1.2)
+    subir_garra(0.5)
+    andar_frente_centimetros(19, 200)
+    subir_garra(1)
 
 # Missão ajuste geométrico
 # Geometric adjustment mission 
   # Quadrado
-andar_tras_centimetros(8, 250)
-descer_garra(2.3)
-fechar_garra(1.2)
-subir_garra(2)
-andar_tras_centimetros(17, 250)
-descer_garra(2.1)
-abrir_garra(1.5)
-curva_esquerda(15)
-subir_garra(2.6)
-wait(100)
-curva_direita(17)
+def missao_ajuste_geometrico():
+    andar_tras_centimetros(8, 250)
+    descer_garra(2.3)
+    fechar_garra(1.3)
+    subir_garra(2)
+    andar_tras_centimetros(17, 250)
+    descer_garra(2.1)
+    abrir_garra(2.3)
+    curva_esquerda(15)
+    subir_garra(2.6)
+    wait(100)
+    curva_direita(17)
   # Hexágono
-andar_frente_centimetros(15, 300)
-curva_esquerda(80)
-descer_garra(2.7)
-fechar_garra(1.8)
-subir_garra(2.7)
-curva_direita(69)
-wait(100)
-andar_tras_centimetros(24, 300)
-descer_garra(2.5)
-abrir_garra(1.8)
-curva_direita(12)
-subir_garra(2.5)
-wait(100)
-curva_esquerda(12)
+    andar_frente_centimetros(13, 300)
+    curva_esquerda(78)
+    descer_garra(2.7)
+    fechar_garra(2.4)
+    subir_garra(2.7)
+    curva_direita(64)
+    wait(100)
+    andar_tras_centimetros(24, 300)
+    descer_garra(2.5)
+    abrir_garra(1.6)
+    curva_direita(8)
+    subir_garra(2.5)
+    wait(100)
+    curva_esquerda(8)
   # Triângulo
-andar_frente_centimetros(25, 300)
-curva_esquerda(45)
-andar_tras_centimetros(3, 200)
-descer_garra(2.5)
-fechar_garra(2.3)
-subir_garra(2.5)
-andar_frente_centimetros(5, 200)
-curva_direita(35)
-andar_tras_centimetros(25, 300)
-descer_garra(2.5)
-abrir_garra(2.3)
-subir_garra(2.5)
-wait(15000)
+    andar_frente_centimetros(24, 300)
+    curva_esquerda(45)
+    andar_tras_centimetros(4, 200)
+    descer_garra(2.5)
+    fechar_garra(2.5)
+    subir_garra(2.5)
+    andar_frente_centimetros(6, 200)
+    curva_direita(36)
+    andar_tras_centimetros(25, 300)
+    descer_garra(2.5)
+    abrir_garra(2.7)
+    subir_garra(2.5)
 
 # Missão de subir a rampa.
 # Ramp climbing mission.
-andar_tras_robo2(230, 700)
-curva_esquerda(90)
-wait(100)
-andar_tras_robo2(27, 500)
-curva_direita(83)
-wait(100)
-andar_tras_robo2(43,450)
-curva_direita(96)
-wait(100)
-andar_tras_robo2(15, 700)
-for _ in range(5):
-    velocidade_b = motor_esquerdo.control.limits()[0] * 0.20
-    motor_esquerdo.run_angle(velocidade_b, -120)
-    velocidade_c = motor_direito.control.limits()[0] * 0.20
-    motor_direito.run_angle(velocidade_c, -120)
+def missao_subir_rampa():
+    andar_tras_robo2(230, 700)
+    curva_esquerda(90)
+    wait(100)
+    andar_tras_robo2(30, 500)
+    curva_direita(83)
+    wait(100)
+    andar_tras_robo2(46,450)
+    curva_direita(97)
+    wait(100)
+    andar_tras_robo2(17, 700)
+    for _ in range(5):
+        velocidade_b = motor_esquerdo.control.limits()[0] * 0.20
+        motor_esquerdo.run_angle(velocidade_b, -120)
+        velocidade_c = motor_direito.control.limits()[0] * 0.20
+        motor_direito.run_angle(velocidade_c, -120)
+
+while True:
+    print("Cima: subir rampa")
+    print("Direito: ajuste geometrico")
+    print("Baixo: abaixar rampa")
+    print("Centro: missao carro")
+
+    while True:
+        botoes = ev3.buttons.pressed()
+
+        if Button.UP in botoes:
+            missao_subir_rampa()
+            break
+        elif Button.RIGHT in botoes:
+            missao_ajuste_geometrico()
+            break
+        elif Button.DOWN in botoes:
+            missao_abaixar_rampa()
+            break
+        elif Button.CENTER in botoes:
+            missao_carro()
+            break
+
+        wait(50)
+
+    while ev3.buttons.pressed():
+        wait(50)
